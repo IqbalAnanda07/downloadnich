@@ -1,4 +1,5 @@
 fastapi
 uvicorn
-yt-dlp[default]
+yt-dlp[default,curl-cffi]
+yt-dlp-threads
 slowapi
