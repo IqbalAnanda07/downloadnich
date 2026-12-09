@@ -31,6 +31,7 @@ ALLOWED_BASE_DOMAINS = (
     "youtube.com",
     "youtu.be",
     "tiktok.com",
+    "tiktokv.com",
     "instagram.com",
     "facebook.com",
     "fb.watch",
@@ -78,7 +79,7 @@ def download_video(request: Request, data: DownloadRequest):
         )
 
     temp_dir = tempfile.mkdtemp()
-    max_size_bytes = 150 * 1024 * 1024  # Batas 150MB agar server gratis tidak crash
+    max_size_bytes = 150 * 1024 * 1024  # Batas 150MB
 
     if fmt == "mp3":
         ydl_opts = {
@@ -130,9 +131,14 @@ def download_video(request: Request, data: DownloadRequest):
 
     except yt_dlp.utils.DownloadError as e:
         shutil.rmtree(temp_dir, ignore_errors=True)
-        err_msg = str(e)
-        if "File is larger than max-filesize" in err_msg:
+        err_msg = str(e).lower()
+        if "larger than max-filesize" in err_msg:
             raise HTTPException(status_code=400, detail="Ukuran video melebihi batas 150MB.")
+        if "login" in err_msg or "cookies" in err_msg or "sign in" in err_msg:
+            raise HTTPException(
+                status_code=400,
+                detail="Platform meminta login/verifikasi dari IP server ini (tidak bisa diambil tanpa akun).",
+            )
         raise HTTPException(
             status_code=400,
             detail="Video gagal diambil (mungkin private, dihapus, atau diblokir oleh platform).",
