@@ -96,7 +96,7 @@ def download_video(request: Request, data: DownloadRequest):
                 }
             ],
         }
-   else:
+    else:
         ydl_opts = {
             "format": "bestvideo[vcodec^=avc1][ext=mp4]+bestaudio[ext=m4a]/bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/bv*+ba/b",
             "format_sort": ["res:1080", "vcodec:h264", "acodec:aac"],
@@ -116,7 +116,6 @@ def download_video(request: Request, data: DownloadRequest):
         if not files:
             raise HTTPException(status_code=500, detail="Gagal memproses file media.")
 
-        # Ambil file hasil akhir (.mp3 atau .mp4 jika tersedia)
         target_file = next((f for f in files if f.endswith(f".{fmt}")), files[0])
         file_path = os.path.join(temp_dir, target_file)
         safe_filename = re.sub(r"[^a-zA-Z0-9._ -]", "_", target_file)
