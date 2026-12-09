@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DownloadNich. - All In One Video Downloader</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0a0c0a;
+      --card-bg: #101410;
+      --card-border: #1e291e;
+      --input-bg: #0c0f0c;
+      --green-bright: #24d119;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 24px 40px;
+    }
+
+    header { margin-bottom: 40px; }
+    .logo { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.5px; }
+    .logo span { color: var(--green-bright); }
+    .tagline-top {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 1.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 40px;
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .left-info { justify-self: start; }
+    .left-info .mono-sub {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      letter-spacing: 2px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .left-info .no-ads {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.4rem;
+      font-weight: 500;
+      letter-spacing: 1px;
+    }
+
+    .downloader-card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 24px;
+      width: 360px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .section-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      letter-spacing: 1.2px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      text-transform: uppercase;
+    }
+    .section-label.center { text-align: center; }
+
+    .platform-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .platform-btn {
+      background-color: #141914;
+      border: 1px solid #263026;
+      color: var(--text-main);
+      padding: 10px 6px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .platform-btn:hover { border-color: #3a4f3a; }
+    .platform-btn.active {
+      border-color: var(--green-bright);
+      color: var(--green-bright);
+      background-color: rgba(36, 209, 25, 0.08);
+    }
+
+    .url-input {
+      width: 100%;
+      background-color: var(--input-bg);
+      border: 1px solid #263026;
+      border-radius: 6px;
+      padding: 12px 14px;
+      color: var(--text-main);
+      font-size: 0.8rem;
+      outline: none;
+      margin-bottom: 20px;
+      transition: border-color 0.2s;
+    }
+    .url-input:focus { border-color: var(--green-bright); }
+    .url-input::placeholder { color: #4b5563; }
+
+    .format-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .format-btn {
+      background-color: #0e140e;
+      border: 1px solid #1b281b;
+      border-radius: 6px;
+      padding: 10px;
+      text-align: center;
+      cursor: not-allowed;
+      opacity: 0.45;
+      transition: all 0.2s ease;
+    }
+    .format-btn .fmt-title {
+      display: block;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: #166534;
+    }
+    .format-btn .fmt-sub {
+      display: block;
+      font-size: 0.65rem;
+      color: #6b7280;
+      margin-top: 2px;
+    }
+
+    .downloader-card.ready .format-btn {
+      cursor: pointer;
+      opacity: 1;
+      border-color: #1e4620;
+      background-color: #0f1a0f;
+    }
+    .downloader-card.ready .format-btn .fmt-title { color: var(--green-bright); }
+    .downloader-card.ready .format-btn.selected {
+      border-color: var(--green-bright);
+      background-color: rgba(36, 209, 25, 0.12);
+    }
+
+    .download-btn {
+      width: 100%;
+      padding: 13px;
+      border-radius: 6px;
+      border: none;
+      font-weight: 700;
+      font-size: 0.9rem;
+      background-color: #102a10;
+      color: #061406;
+      cursor: not-allowed;
+      transition: all 0.2s ease;
+    }
+    .downloader-card.ready .download-btn {
+      background-color: var(--green-bright);
+      color: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(36, 209, 25, 0.25);
+    }
+    .downloader-card.ready .download-btn:hover { filter: brightness(1.1); }
+    .downloader-card.ready .download-btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .status-msg {
+      margin-top: 12px;
+      font-size: 0.75rem;
+      text-align: center;
+      color: var(--text-muted);
+      min-height: 18px;
+      line-height: 1.4;
+    }
+    .status-msg.error { color: #f87171; }
+    .status-msg.success { color: var(--green-bright); }
+
+    .right-hero { justify-self: end; max-width: 280px; }
+    .right-hero h1 {
+      font-size: 2.5rem;
+      font-weight: 800;
+      line-height: 1.1;
+      margin-bottom: 18px;
+    }
+    .right-hero h1 span { color: var(--green-bright); }
+    .right-hero p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    @media (max-width: 960px) {
+      body { padding: 20px; }
+      main {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        text-align: center;
+      }
+      .left-info, .right-hero { justify-self: center; }
+      .right-hero { order: -1; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">Download<span>Nich.</span></div>
+    <div class="tagline-top">ALL IN ONE VIDEO DOWNLOADER</div>
+  </header>
+
+  <main>
+    <section class="left-info">
+      <div class="mono-sub">SIMPLE. EASY. FAST</div>
+      <div class="no-ads">NO ADS</div>
+    </section>
+
+    <section class="downloader-card" id="card">
+      <div class="section-label center">SELECT PLATFORM</div>
+      <div class="platform-grid">
+        <button class="platform-btn" data-platform="youtube">YouTube</button>
+        <button class="platform-btn" data-platform="instagram">Instagram</button>
+        <button class="platform-btn" data-platform="tiktok">TikTok</button>
+        <button class="platform-btn" data-platform="facebook">FaceBook</button>
+        <button class="platform-btn" data-platform="threads">Threads</button>
+        <button class="platform-btn" data-platform="x">X</button>
+      </div>
+
+      <div class="section-label">VIDEO URL</div>
+      <input
+        type="url"
+        id="videoUrl"
+        class="url-input"
+        placeholder="Paste your video link here..."
+        autocomplete="off"
+      />
+
+      <div class="section-label">OUTPUT FORMAT</div>
+      <div class="format-list">
+        <button class="format-btn selected" data-format="mp4" disabled>
+          <span class="fmt-title">MP4</span>
+          <span class="fmt-sub">Video</span>
+        </button>
+        <button class="format-btn" data-format="mp3" disabled>
+          <span class="fmt-title">MP3</span>
+          <span class="fmt-sub">Audio</span>
+        </button>
+      </div>
+
+      <button class="download-btn" id="downloadBtn" disabled>Download Now</button>
+      <div class="status-msg" id="statusMsg"></div>
+    </section>
+
+    <section class="right-hero">
+      <h1>Download<br>Anything.<br><span>Anytime,</span></h1>
+      <p>Download your favorite videos from multiple platforms in just a few clicks.</p>
+    </section>
+  </main>
+
+  <script>
+    const card = document.getElementById('card');
+    const platformBtns = document.querySelectorAll('.platform-btn');
+    const urlInput = document.getElementById('videoUrl');
+    const formatBtns = document.querySelectorAll('.format-btn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const statusMsg = document.getElementById('statusMsg');
+
+    let selectedPlatform = null;
+    let selectedFormat = 'mp4';
+
+    platformBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        platformBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedPlatform = btn.dataset.platform;
+        checkReadyState();
+      });
+    });
+
+    formatBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (btn.disabled) return;
+        formatBtns.forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedFormat = btn.dataset.format;
+      });
+    });
+
+    urlInput.addEventListener('input', () => {
+      const val = urlInput.value.toLowerCase();
+      if (val.includes('youtu.be') || val.includes('youtube.com')) autoSelect('youtube');
+      else if (val.includes('instagram.com')) autoSelect('instagram');
+      else if (val.includes('tiktok.com')) autoSelect('tiktok');
+      else if (val.includes('facebook.com') || val.includes('fb.watch')) autoSelect('facebook');
+      else if (val.includes('threads.net') || val.includes('threads.com')) autoSelect('threads');
+      else if (val.includes('x.com') || val.includes('twitter.com')) autoSelect('x');
+      checkReadyState();
+    });
+
+    function autoSelect(platformName) {
+      platformBtns.forEach(b => {
+        b.classList.toggle('active', b.dataset.platform === platformName);
+      });
+      selectedPlatform = platformName;
+    }
+
+    function checkReadyState() {
+      const hasUrl = urlInput.value.trim().startsWith('http');
+      const isReady = Boolean(selectedPlatform && hasUrl);
+
+      card.classList.toggle('ready', isReady);
+      downloadBtn.disabled = !isReady;
+      formatBtns.forEach(b => b.disabled = !isReady);
+    }
+
+    downloadBtn.addEventListener('click', async () => {
+      const url = urlInput.value.trim();
+      if (!url || !selectedPlatform) return;
+
+      statusMsg.className = 'status-msg';
+      statusMsg.textContent = 'Sedang mengambil & memproses video... mohon tunggu sebentar.';
+      downloadBtn.disabled = true;
+      downloadBtn.textContent = 'Processing...';
+
+      try {
+        const response = await fetch('/api/download', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: url, format: selectedFormat })
+        });
+
+        if (!response.ok) {
+          let errText = 'Gagal memproses video.';
+          try {
+            const errData = await response.json();
+            if (errData.detail) errText = errData.detail;
+          } catch (_) {}
+          throw new Error(errText);
+        }
+
+        const disposition = response.headers.get('Content-Disposition');
+        let filename = `downloadnich.${selectedFormat}`;
+        if (disposition && disposition.includes('filename=')) {
+          filename = disposition.split('filename=')[1].replace(/["']/g, '').trim();
+        }
+
+        const blob = await response.blob();
+        const blobUrl = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(blobUrl);
+
+        statusMsg.className = 'status-msg success';
+        statusMsg.textContent = 'Berhasil! File sedang diunduh.';
+      } catch (err) {
+        statusMsg.className = 'status-msg error';
+        statusMsg.textContent = err.message || 'Terjadi kesalahan jaringan.';
+      } finally {
+        downloadBtn.disabled = false;
+        downloadBtn.textContent = 'Download Now';
+      }
+    });
+  </script>
+</body>
+</html>
