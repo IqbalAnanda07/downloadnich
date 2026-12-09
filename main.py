@@ -96,9 +96,10 @@ def download_video(request: Request, data: DownloadRequest):
                 }
             ],
         }
-    else:
+   else:
         ydl_opts = {
-            "format": "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
+            "format": "bestvideo[vcodec^=avc1][ext=mp4]+bestaudio[ext=m4a]/bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/bv*+ba/b",
+            "format_sort": ["res:1080", "vcodec:h264", "acodec:aac"],
             "merge_output_format": "mp4",
             "outtmpl": os.path.join(temp_dir, "%(title).80s.%(ext)s"),
             "noplaylist": True,
