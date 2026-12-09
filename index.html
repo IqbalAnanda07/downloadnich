@@ -132,41 +132,56 @@
       margin-bottom: 16px;
     }
 
+    /* Default: Gelap / Tidak bisa ditekan */
     .format-btn {
-      background-color: #0e140e;
-      border: 1px solid #1b281b;
+      background-color: #0b100b;
+      border: 1px solid #162016;
       border-radius: 6px;
       padding: 10px;
       text-align: center;
       cursor: not-allowed;
-      opacity: 0.45;
+      opacity: 0.35;
       transition: all 0.2s ease;
     }
     .format-btn .fmt-title {
       display: block;
       font-weight: 700;
       font-size: 0.95rem;
-      color: #166534;
+      color: #14401d;
     }
     .format-btn .fmt-sub {
       display: block;
       font-size: 0.65rem;
-      color: #6b7280;
+      color: #4b5563;
       margin-top: 2px;
     }
 
-    .downloader-card.ready .format-btn {
+    /* Siap dipilih (khusus YouTube sebelum memilih salah satu) */
+    .format-btn.available {
       cursor: pointer;
-      opacity: 1;
-      border-color: #1e4620;
+      opacity: 0.85;
+      border-color: #255c28;
       background-color: #0f1a0f;
     }
-    .downloader-card.ready .format-btn .fmt-title { color: var(--green-bright); }
-    .downloader-card.ready .format-btn.selected {
+    .format-btn.available .fmt-title { color: #22c55e; }
+    .format-btn.available .fmt-sub { color: #9ca3af; }
+    .format-btn.available:hover {
       border-color: var(--green-bright);
-      background-color: rgba(36, 209, 25, 0.12);
+      opacity: 1;
     }
 
+    /* Terpilih (Terang Menyala) */
+    .format-btn.selected {
+      cursor: pointer;
+      opacity: 1;
+      border-color: var(--green-bright);
+      background-color: rgba(36, 209, 25, 0.16);
+      box-shadow: 0 0 18px rgba(36, 209, 25, 0.2);
+    }
+    .format-btn.selected .fmt-title { color: var(--green-bright); }
+    .format-btn.selected .fmt-sub { color: #e5e7eb; }
+
+    /* Download Button: Default Gelap */
     .download-btn {
       width: 100%;
       padding: 13px;
@@ -174,20 +189,23 @@
       border: none;
       font-weight: 700;
       font-size: 0.9rem;
-      background-color: #102a10;
-      color: #061406;
+      background-color: #0e1f0e;
+      color: #1a381a;
       cursor: not-allowed;
       transition: all 0.2s ease;
     }
-    .downloader-card.ready .download-btn {
+    .download-btn.ready {
       background-color: var(--green-bright);
       color: #ffffff;
       cursor: pointer;
-      box-shadow: 0 0 20px rgba(36, 209, 25, 0.25);
+      box-shadow: 0 0 20px rgba(36, 209, 25, 0.28);
     }
-    .downloader-card.ready .download-btn:hover { filter: brightness(1.1); }
-    .downloader-card.ready .download-btn:disabled {
-      opacity: 0.6;
+    .download-btn.ready:hover { filter: brightness(1.1); }
+    .download-btn:disabled { cursor: not-allowed; }
+    .download-btn.loading {
+      background-color: var(--green-bright);
+      color: #ffffff;
+      opacity: 0.65;
       cursor: wait;
     }
 
@@ -241,7 +259,7 @@
       <div class="no-ads">NO ADS</div>
     </section>
 
-    <section class="downloader-card" id="card">
+    <section class="downloader-card">
       <div class="section-label center">SELECT PLATFORM</div>
       <div class="platform-grid">
         <button class="platform-btn" data-platform="youtube">YouTube</button>
@@ -263,11 +281,11 @@
 
       <div class="section-label">OUTPUT FORMAT</div>
       <div class="format-list">
-        <button class="format-btn selected" data-format="mp4" disabled>
+        <button class="format-btn" id="btnMp4" data-format="mp4" disabled>
           <span class="fmt-title">MP4</span>
           <span class="fmt-sub">Video</span>
         </button>
-        <button class="format-btn" data-format="mp3" disabled>
+        <button class="format-btn" id="btnMp3" data-format="mp3" disabled>
           <span class="fmt-title">MP3</span>
           <span class="fmt-sub">Audio</span>
         </button>
@@ -284,67 +302,127 @@
   </main>
 
   <script>
-    const card = document.getElementById('card');
     const platformBtns = document.querySelectorAll('.platform-btn');
     const urlInput = document.getElementById('videoUrl');
-    const formatBtns = document.querySelectorAll('.format-btn');
+    const btnMp4 = document.getElementById('btnMp4');
+    const btnMp3 = document.getElementById('btnMp3');
     const downloadBtn = document.getElementById('downloadBtn');
     const statusMsg = document.getElementById('statusMsg');
 
     let selectedPlatform = null;
-    let selectedFormat = 'mp4';
+    let selectedFormat = null;
+    let isDownloading = false;
 
+    // Pilih Platform manual
     platformBtns.forEach(btn => {
       btn.addEventListener('click', () => {
-        platformBtns.forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        selectedPlatform = btn.dataset.platform;
-        checkReadyState();
+        const clicked = btn.dataset.platform;
+        if (selectedPlatform !== clicked) {
+          selectedPlatform = clicked;
+          selectedFormat = null; // reset format saat ganti platform
+        }
+        platformBtns.forEach(b => b.classList.toggle('active', b.dataset.platform === selectedPlatform));
+        updateUI();
       });
     });
 
-    formatBtns.forEach(btn => {
+    // Pilih Format (khusus YouTube)
+    [btnMp4, btnMp3].forEach(btn => {
       btn.addEventListener('click', () => {
-        if (btn.disabled) return;
-        formatBtns.forEach(b => b.classList.remove('selected'));
-        btn.classList.add('selected');
-        selectedFormat = btn.dataset.format;
+        if (btn.disabled || selectedPlatform !== 'youtube') return;
+        const fmt = btn.dataset.format;
+
+        // Kalau klik tombol yang sudah terpilih -> batalkan pilihan agar bisa pilih ulang
+        if (selectedFormat === fmt) {
+          selectedFormat = null;
+        } else {
+          selectedFormat = fmt;
+        }
+        updateUI();
       });
     });
 
+    // Input URL
     urlInput.addEventListener('input', () => {
       const val = urlInput.value.toLowerCase();
       if (val.includes('youtu.be') || val.includes('youtube.com')) autoSelect('youtube');
       else if (val.includes('instagram.com')) autoSelect('instagram');
-      else if (val.includes('tiktok.com')) autoSelect('tiktok');
+      else if (val.includes('tiktok.com') || val.includes('tiktokv.com')) autoSelect('tiktok');
       else if (val.includes('facebook.com') || val.includes('fb.watch')) autoSelect('facebook');
       else if (val.includes('threads.net') || val.includes('threads.com')) autoSelect('threads');
       else if (val.includes('x.com') || val.includes('twitter.com')) autoSelect('x');
-      checkReadyState();
+      updateUI();
     });
 
     function autoSelect(platformName) {
+      if (selectedPlatform !== platformName) {
+        selectedPlatform = platformName;
+        selectedFormat = null;
+      }
       platformBtns.forEach(b => {
         b.classList.toggle('active', b.dataset.platform === platformName);
       });
-      selectedPlatform = platformName;
     }
 
-    function checkReadyState() {
+    function updateUI() {
       const hasUrl = urlInput.value.trim().startsWith('http');
-      const isReady = Boolean(selectedPlatform && hasUrl);
 
-      card.classList.toggle('ready', isReady);
-      downloadBtn.disabled = !isReady;
-      formatBtns.forEach(b => b.disabled = !isReady);
+      // Reset tampilan tombol format & download ke gelap dulu
+      [btnMp4, btnMp3].forEach(b => {
+        b.classList.remove('available', 'selected');
+        b.disabled = true;
+      });
+      downloadBtn.classList.remove('ready');
+      downloadBtn.disabled = true;
+
+      // 1. Jika belum pilih platform ATAU belum isi link -> semua tombol di bawah tetap gelap
+      if (!selectedPlatform || !hasUrl) {
+        selectedFormat = null;
+        return;
+      }
+
+      // 2. Jika pilih YouTube + sudah isi link
+      if (selectedPlatform === 'youtube') {
+        if (!selectedFormat) {
+          // Belum pilih MP4/MP3: keduanya aktif siap dipilih, Download masih gelap
+          btnMp4.classList.add('available');
+          btnMp3.classList.add('available');
+          btnMp4.disabled = false;
+          btnMp3.disabled = false;
+        } else if (selectedFormat === 'mp4') {
+          // MP4 terpilih -> MP4 terang (bisa diklik lagi untuk batal), MP3 gelap & tidak bisa ditekan
+          btnMp4.classList.add('selected');
+          btnMp4.disabled = false;
+          btnMp3.disabled = true;
+        } else if (selectedFormat === 'mp3') {
+          // MP3 terpilih -> MP3 terang (bisa diklik lagi untuk batal), MP4 gelap & tidak bisa ditekan
+          btnMp3.classList.add('selected');
+          btnMp3.disabled = false;
+          btnMp4.disabled = true;
+        }
+      } else {
+        // 3. Jika pilih platform SELAIN YouTube + sudah isi link -> MP3 gelap terus, MP4 otomatis terang
+        selectedFormat = 'mp4';
+        btnMp4.classList.add('selected');
+        btnMp4.disabled = false;
+        btnMp3.disabled = true;
+      }
+
+      // Aktifkan tombol Download jika format sudah terpilih
+      if (selectedFormat && !isDownloading) {
+        downloadBtn.classList.add('ready');
+        downloadBtn.disabled = false;
+      }
     }
 
     downloadBtn.addEventListener('click', async () => {
       const url = urlInput.value.trim();
-      if (!url || !selectedPlatform) return;
+      if (!url || !selectedPlatform || !selectedFormat || isDownloading) return;
 
+      isDownloading = true;
       statusMsg.className = 'status-msg';
       statusMsg.textContent = 'Sedang mengambil & memproses video... mohon tunggu sebentar.';
+      downloadBtn.classList.add('loading');
       downloadBtn.disabled = true;
       downloadBtn.textContent = 'Processing...';
 
@@ -386,8 +464,10 @@
         statusMsg.className = 'status-msg error';
         statusMsg.textContent = err.message || 'Terjadi kesalahan jaringan.';
       } finally {
-        downloadBtn.disabled = false;
+        isDownloading = false;
+        downloadBtn.classList.remove('loading');
         downloadBtn.textContent = 'Download Now';
+        updateUI();
       }
     });
   </script>
